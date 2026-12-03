@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var SEQ = ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'tap', 'tap'];
+  var SEQ = [38, 38, 40, 40, 37, 39, 37, 39, 66, 65]; // ↑ ↑ ↓ ↓ ← → ← → B A
   var STEP_TIMEOUT = 3000;
   var EFFECT_DURATION = 7000;
   var FADE_MS = 600;
@@ -19,8 +19,8 @@
     resetTimer = setTimeout(reset, STEP_TIMEOUT);
   }
 
-  function advance(action) {
-    if (action === SEQ[idx]) {
+  document.addEventListener('keydown', function (e) {
+    if (e.keyCode === SEQ[idx]) {
       idx++;
       armTimeout();
       if (idx === SEQ.length) {
@@ -28,60 +28,12 @@
         launchMatrix();
       }
     } else {
-      idx = (action === 'up') ? 1 : 0;
+      // Не тот шаг — сбрасываем, но ↑ может быть началом новой попытки
+      idx = (e.keyCode === 38) ? 1 : 0;
       if (idx > 0) armTimeout();
       else if (resetTimer) { clearTimeout(resetTimer); resetTimer = null; }
     }
-  }
-
-  /* PC */
-  var KEY_MAP = {
-    38: 'up',    40: 'down',
-    37: 'left',  39: 'right',
-    66: 'tap',   65: 'tap'  // B, A
-  };
-
-  document.addEventListener('keydown', function (e) {
-    var a = KEY_MAP[e.keyCode];
-    if (a) advance(a);
-    else reset();
   });
-
-  /* PHONE */
-  var touchStart = null;
-
-  document.addEventListener('touchstart', function (e) {
-    if (e.touches.length !== 1) { touchStart = null; return; }
-    var t = e.touches[0];
-    touchStart = { x: t.clientX, y: t.clientY, time: Date.now() };
-  }, { passive: true });
-
-  document.addEventListener('touchcancel', function () {
-    touchStart = null;
-  }, { passive: true });
-
-  document.addEventListener('touchend', function (e) {
-    if (!touchStart) return;
-    var t = e.changedTouches[0];
-    var dx = t.clientX - touchStart.x;
-    var dy = t.clientY - touchStart.y;
-    var dt = Date.now() - touchStart.time;
-    var dist = Math.sqrt(dx * dx + dy * dy);
-    touchStart = null;
-
-    if (dist < 20 && dt < 300) {
-      advance('tap');
-      return;
-    }
-
-    if (dist >= 40) {
-      if (Math.abs(dx) > Math.abs(dy)) {
-        advance(dx > 0 ? 'right' : 'left');
-      } else {
-        advance(dy > 0 ? 'down' : 'up');
-      }
-    }
-  }, { passive: true });
 
   function launchMatrix() {
     if (document.getElementById('matrix-canvas')) return;
